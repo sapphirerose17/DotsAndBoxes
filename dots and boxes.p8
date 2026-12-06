@@ -143,22 +143,22 @@ function check_boxes(v, p_idx, gs)
 
     if check_this_box("bl", v, p_idx, gs) then 
         local box_v = gs.vertices[v.x-1][v.y]-- just tl vertex... so the vertex to the left of curr v
-        add(gs.completed_boxes_vs, box_v)
+        add(gs.completed_boxes_vs, {box_v, p.col})
         p.score += 1 
     end
     if check_this_box("tl", v, p_idx, gs) then 
         local box_v = gs.vertices[v.x-1][v.y-1]
-        add(gs.completed_boxes_vs, box_v)
+        add(gs.completed_boxes_vs, {box_v, p.col})
         p.score += 1 
     end
     if check_this_box("tr", v, p_idx, gs) then 
         local box_v = gs.vertices[v.x+1][v.y-1]
-        add(gs.completed_boxes_vs, box_v)
+        add(gs.completed_boxes_vs, {box_v, p.col})
         p.score += 1 
     end
     if check_this_box("br", v, p_idx, gs) then 
         local box_v = gs.vertices[v.x][v.y]
-        add(gs.completed_boxes_vs, box_v)
+        add(gs.completed_boxes_vs, {box_v, p.col})
         p.score += 1 
     end
 end
@@ -166,29 +166,84 @@ end
 function check_this_box(quad, v, p_idx, gs)
     -- will need to check that its not in completed
     if quad == "bl" then
-          -v
-        |  |
-          -
-        local down = v.down.p_idx == p_idx
-        local left = gs.vertices[v.x][v.y+1].left.p_idx == p_idx
-        local up = gs.vertices[v.x-1][v.y+1].up.p_idx == p_idx
-        local right = gs.vertices[v.x-1][v.y].right.p_idx == p_idx
-        return down and left and up and right 
+        --   -v
+        -- |  |
+        --   -
+        local down = v.down
+        local left = gs.vertices[v.x][v.y+1].left
+        local up = gs.vertices[v.x-1][v.y+1].up
+        local right = gs.vertices[v.x-1][v.y].right
+
+        if (down != nil and left != nil and up != nil and right != nil) then
+            return down.p_idx == p_idx and left.p_idx == p_idx and up.p_idx == p_idx and right.p_idx == p_idx 
+        end
+        return false
+
+        -- local down = v.down.p_idx == p_idx
+        -- local left = gs.vertices[v.x][v.y+1].left.p_idx == p_idx
+        -- local up = gs.vertices[v.x-1][v.y+1].up.p_idx == p_idx
+        -- local right = gs.vertices[v.x-1][v.y].right.p_idx == p_idx
+        -- return down and left and up and right 
     end
     if quad == "tl" then
-          -
-        |  |
-         - v
-        local left = v.left.p_idx == p_idx
-        local up = gs.vertices[v.x-1][v.y].p_idx == p_idx
-        local right = gs.certices[][]
-      
+        --   -
+        -- |  |
+        --  - v
+        local left = v.left
+        local up = gs.vertices[v.x-1][v.y].up
+        local right = gs.vertices[v.x-1][v.y-1].right
+        local down = gs.vertices[v.x][v.y-1].down
+
+        if (down != nil and left != nil and up != nil and right != nil) then
+            return down.p_idx == p_idx and left.p_idx == p_idx and up.p_idx == p_idx and right.p_idx == p_idx 
+        end
+        return false
+
+        -- local left = v.left.p_idx == p_idx
+        -- local up = gs.vertices[v.x-1][v.y].up.p_idx == p_idx
+        -- local right = gs.vertices[v.x-1][v.y-1].right.p_idx == p_dx
+        -- local down = gs.vertices[v.x][v.y-1].down.p_idx == p_dx
+        -- return down and left and up and right 
     end
     if quad == "tr" then
+        --   -
+        -- |  |
+        -- v - 
+        local up = v.up
+        local right = gs.vertices[v.x][v.y-1].right
+        local down = gs.vertices[v.x+1][v.y-1].down
+        local left = gs.vertices[v.x+1][v.y].left
 
+        if (down != nil and left != nil and up != nil and right != nil) then
+            return down.p_idx == p_idx and left.p_idx == p_idx and up.p_idx == p_idx and right.p_idx == p_idx 
+        end
+        return false
+
+        -- local up = v.up.p_idx == p_idx
+        -- local right = gs.vertices[v.x][v.y-1].right.p_idx == p_dx
+        -- local down = gs.vertices[v.x+1][v.y-1].down.p_idx == p_dx
+        -- local left = gs.vertices[v.x+1][v.y].left.p_idx == p_idx
+        -- return down and left and up and right
     end
     if quad == "br" then
+        --  v-
+        -- |  |
+        --  - 
+        local right = v.right
+        local down = gs.vertices[v.x+1][v.y].down
+        local left = gs.vertices[v.x+1][v.y+1].left
+        local up = gs.vertices[v.x][v.y+1].up
 
+        if (down != nil and left != nil and up != nil and right != nil) then
+            return down.p_idx == p_idx and left.p_idx == p_idx and up.p_idx == p_idx and right.p_idx == p_idx 
+        end
+        return false
+
+        -- local right = v.right.p_idx == p_dx
+        -- local down = gs.vertices[v.x+1][v.y].down.p_idx == p_dx
+        -- local left = gs.vertices[v.x+1][v.y+1].left.p_idx == p_idx
+        -- local up = gs.vertices[v.x][v.y+1].up.p_idx == p_idx
+        -- return down and left and up and right
     end
 end
 
@@ -225,7 +280,7 @@ function new_line_cursor(gs, line)
                 s.curr_line.p = gs.curr_p_idx
                 s.curr_line.c = players[gs.curr_p_idx].col
 
-                check_box(s.curr_v, gs.curr_p_idx, gs)
+                check_boxes(s.curr_v, gs.curr_p_idx, gs)
 
                 gs.curr_p_idx = get_new_wrap_idx(gs.curr_p_idx, #players, "forwards")
 
