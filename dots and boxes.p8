@@ -50,7 +50,7 @@ end
 
 -- "entities" ------------------------------------------------------------------------------------
 
--- all of the new functions will go here
+
 function new_line(v1, v2, type)
     return {
         v1 = v1,
@@ -85,6 +85,7 @@ function get_vertex_array(rows, cols)
     end
     return res
 end
+
 
 function get_board_lines(vertices, cols, rows)
     -- first row, 2 h lines 
@@ -128,6 +129,8 @@ function get_board_lines(vertices, cols, rows)
     return res
 end
 
+
+-- box calculation methods and helpers -----------------------------------------------
 function has_box(boxes, target_v)
     for b in all(boxes) do
         if (b[1] == target_v) return true
@@ -143,7 +146,6 @@ end
 
 function line_owner(gs, x, y, dir)
 -- returns the player that drew a line, and bounds checks for edges
-
 -- this is claude code, i didnt know you could do this "and" trick
     local row = gs.vertices[y]
     local v = row and row[x]
@@ -152,7 +154,6 @@ function line_owner(gs, x, y, dir)
 
 end
 
--- i made a massive lapse in judgement... the box doesnt need all lines to be the same player
 function check_boxes(v, p_idx, gs)
     local p = players[p_idx]
     local boxes = gs.completed_boxes_vs
@@ -181,7 +182,6 @@ end
 function check_this_box(quad, v, gs)
     local x, y = v.x, v.y
     local a, b, c, d
-
     if quad == "bl" then        -- v is the box's top-right corner
         b = line_owner(gs, x,   y+1, "left")
         c = line_owner(gs, x-1, y+1, "up")
@@ -203,99 +203,10 @@ function check_this_box(quad, v, gs)
         c = line_owner(gs, x+1, y+1, "left")
         d = line_owner(gs, x,   y+1, "up")
     end
-
     return a != nil and b != nil and c != nil and d != nil
 end
+-------------------------------------------------------------
 
--- function check_this_box(quad, v, p_idx, gs)
---     -- will need to check that its not in completed
---     if quad == "bl" then
---         --   -v 
---         -- |  |
---         --   -
-
---         -- store if the lines have been drawn by a player
---         local down = v.down.p_idx
---         local left = gs.vertices[v.y+1][v.x].left.p_idx
---         local up = gs.vertices[v.y+1][v.x-1].up.p_idx
---         local right = gs.vertices[v.y][v.x-1].right.p_idx
-
---         return down != nil and left != nil and up != nil and right != nil -- aka there is a full box here
-
-
-
---         -- if (down != nil and left != nil and up != nil and right != nil) then
---         --     return down.p_idx == p_idx and left.p_idx == p_idx and up.p_idx == p_idx and right.p_idx == p_idx 
---         -- end
---         -- return false
-
---         -- local down = v.down.p_idx == p_idx
---         -- local left = gs.vertices[v.x][v.y+1].left.p_idx == p_idx
---         -- local up = gs.vertices[v.x-1][v.y+1].up.p_idx == p_idx
---         -- local right = gs.vertices[v.x-1][v.y].right.p_idx == p_idx
---         -- return down and left and up and right 
---     end
---     if quad == "tl" then
---         --   -
---         -- |  |
---         --  - v
---         local left = v.left
---         local up = gs.vertices[v.x-1][v.y].up
---         local right = gs.vertices[v.x-1][v.y-1].right
---         local down = gs.vertices[v.x][v.y-1].down
-
---         if (down != nil and left != nil and up != nil and right != nil) then
---             return down.p_idx == p_idx and left.p_idx == p_idx and up.p_idx == p_idx and right.p_idx == p_idx 
---         end
---         return false
-
---         -- local left = v.left.p_idx == p_idx
---         -- local up = gs.vertices[v.x-1][v.y].up.p_idx == p_idx
---         -- local right = gs.vertices[v.x-1][v.y-1].right.p_idx == p_dx
---         -- local down = gs.vertices[v.x][v.y-1].down.p_idx == p_dx
---         -- return down and left and up and right 
---     end
---     if quad == "tr" then
---         --   -
---         -- |  |
---         -- v - 
---         local up = v.up
---         local right = gs.vertices[v.x][v.y-1].right
---         local down = gs.vertices[v.x+1][v.y-1].down
---         local left = gs.vertices[v.x+1][v.y].left
-
---         if (down != nil and left != nil and up != nil and right != nil) then
---             return down.p_idx == p_idx and left.p_idx == p_idx and up.p_idx == p_idx and right.p_idx == p_idx 
---         end
---         return false
-
---         -- local up = v.up.p_idx == p_idx
---         -- local right = gs.vertices[v.x][v.y-1].right.p_idx == p_dx
---         -- local down = gs.vertices[v.x+1][v.y-1].down.p_idx == p_dx
---         -- local left = gs.vertices[v.x+1][v.y].left.p_idx == p_idx
---         -- return down and left and up and right
---     end
---     if quad == "br" then
---         --  v-
---         -- |  |
---         --  - 
---         local right = v.right
---         local down = gs.vertices[v.x+1][v.y].down
---         local left = gs.vertices[v.x+1][v.y+1].left
---         local up = gs.vertices[v.x][v.y+1].up
-
---         if (down != nil and left != nil and up != nil and right != nil) then
---             return down.p_idx == p_idx and left.p_idx == p_idx and up.p_idx == p_idx and right.p_idx == p_idx 
---         end
---         return false
-
---         -- local right = v.right.p_idx == p_dx
---         -- local down = gs.vertices[v.x+1][v.y].down.p_idx == p_dx
---         -- local left = gs.vertices[v.x+1][v.y+1].left.p_idx == p_idx
---         -- local up = gs.vertices[v.x][v.y+1].up.p_idx == p_idx
---         -- return down and left and up and right
---     end
--- end
 
 function new_line_cursor(gs, line)
     return{
@@ -374,78 +285,15 @@ function new_line_cursor(gs, line)
         end
     }
 end
-    --     update = function(s)
-    --         if btnp(➡️) then
-    --             debug_p = "->"
-    --             -- y stays same, x++
-    --             if s.curr_line.type == "v" then
-    --                 s.curr_line = s.curr_v.right
-    --             else
-    --                 local new_x = s.curr_v.x
-    --                 if s.curr_v.x != gs.cols then
-    --                     new_x = get_new_wrap_idx(s.curr_v.x, gs.cols, "forwards")
-    --                 else
-    --                     --new_x = get_new_wrap_idx(s.curr_v.x, gs.cols, "forwards")
-    --                 end
-    --                 local new_v = gs.vertices[s.curr_v.y][new_x]
-    --                 s.curr_line = new_v.right
-    --                 s.curr_v = new_v
-    --             end
-    --         end
-    --         if btnp(⬅️) then
-    --             debug_p = "<-"
-    --             if s.curr_line.type == "v" then
-    --                 s.curr_line = s.curr_v.left
-    --             else
-    --                 local new_x = get_new_wrap_idx(s.curr_v.x, gs.cols + 1, "backwards")
-    --                 local new_v = gs.vertices[s.curr_v.y][new_x]
-    --                 s.curr_line = new_v.right
-    --                 s.curr_v = new_v
-    --             end
-    --         end
-    --         if btnp(⬇️) then
-    --             debug_p = "v"
-    --             -- x staus same, y ++
-    --             -- if going from -(h) to |(v), we dont need to incr y, just change to down line
-    --             if s.curr_line.type == "h" then
-    --                 s.curr_line = s.curr_v.down
-    --             else
-    --                 local new_y = get_new_wrap_idx(s.curr_v.y, gs.rows , "forwards")
-    --                 local new_v = gs.vertices[new_y][s.curr_v.x]
-    --                 s.curr_line = new_v.down
-    --                 s.curr_v = new_v
-    --             end
-    --         end
-    --         if btnp(⬆️) then
-    --             debug_p = "^"
-    --             -- x staus same, y ++
-    --             -- if going from -(h) to |(v), we dont need to decr y, just change to up line
-    --             if s.curr_line.type == "h" then
-    --                 s.curr_line = s.curr_v.up
-    --             else
-    --                 local new_y = get_new_wrap_idx(s.curr_v.y, gs.rows, "backwards")
-    --                 local new_v = gs.vertices[new_y][s.curr_v.x]
-    --                 s.curr_line = new_v.down
-    --                 s.curr_v = new_v
-    --             end
-    --         end
-
-    --     end
-
-    -- }
---end
+    
 
 function new_game_screen()
     return {
-        -- 3rd attempt, lets try with vertices and lines...
         lines = {},
         vertices = {},
         completed_boxes_vs = {},
-        --vert_lines_map = {},
         cols = nil,
         rows = nil,
-
-
 
         curr_p_idx = 1,
         --grid = nil,
@@ -454,8 +302,6 @@ function new_game_screen()
             board = new_board(size)
             s.cols = board.w/board.box_w
             s.rows = board.h/board.box_h
-            --s.cursor = new_game_cursor()
-            --s.grid = new_grid(board.w/board.box_w, board.h/board.box_h) -- rows, cols, h_ls, v_ls, bs
 
             s.vertices = get_vertex_array(s.rows, s.cols)
             s.lines = get_board_lines(s.vertices, s.cols, s.rows)
@@ -469,7 +315,6 @@ function new_game_screen()
 
             board:draw()
 
-            --s.grid:draw()
             for l in all(s.lines) do
                 l:draw()
             end
@@ -494,252 +339,7 @@ function new_game_screen()
 end
 
 
--- -- turns "box (x_cell, y_cell), side" into "which edge table, and where in it"
--- function side_to_edge(line_side, x_cell, y_cell)
---     if line_side == "t" then
---         return "h", x_cell, y_cell        -- top of a box is h line row y_cell
---     end
---     if line_side == "b" then
---         return "h", x_cell, y_cell + 1    -- bottom of a box is the row below
---     end
---     if line_side == "l" then
---         return "v", x_cell, y_cell        -- left of a box is v line column x_cell
---     end
---     if line_side == "r" then
---         return "v", x_cell + 1, y_cell    -- right of a box is the next v column
---     end
--- end
--- function is_edge_taken(grid, kind, ex, ey)
---     if kind == "h" then
---         return grid.h_ls[ey][ex]
---     else
---         return grid.v_ls[ey][ex]
---     end
--- end
--- function draw_side(x, y, line_side, c)
---     local bw = board.box_w
---     local bh = board.box_h
-
---     if line_side == "t" then
---         rectfill(x - 1, y - 1, x + bw + 1, y + 1, c)
---     end
---     if line_side == "b" then
---         rectfill(x - 1, y + bh - 1, x + bw + 1, y + bh + 1, c)
---     end
---     if line_side == "l" then
---         rectfill(x - 1, y - 1, x + 1, y + bh + 1, c)
---     end
---     if line_side == "r" then
---         rectfill(x + bw - 1, y - 1, x + bw + 1, y + bh + 1, c)
---     end
--- end
--- function try_complete_box(g, bx, by, pid)
---     -- off the board? then there is no box here
---     if bx < 1 or bx > g.cols then return false end
---     if by < 1 or by > g.rows then return false end
-
---     -- already owned? don't score it twice
---     if g.bs[by][bx] then return false end
-
---     local top    = g.h_ls[by][bx]
---     local bottom = g.h_ls[by + 1][bx]
---     local left   = g.v_ls[by][bx]
---     local right  = g.v_ls[by][bx + 1]
-
---     if top and bottom and left and right then
---         g.bs[by][bx] = pid
---         return true
---     end
---     return false
--- end
--- function claim(g, kind, x, y, pid)
---     -- pick which table this edge lives in
---     local lines
---     if kind == "h" then
---         lines = g.h_ls
---     else
---         lines = g.v_ls
---     end
-
---     -- already drawn? refuse
---     if lines[y][x] then return -1 end
-
---     -- draw it
---     lines[y][x] = pid
-
---     -- work out the two boxes this edge touches
---     local ax, ay, bx, by
---     if kind == "h" then
---         ax = x    ay = y - 1    -- the box above the line
---         bx = x    by = y        -- the box below the line
---     else
---         ax = x - 1    ay = y    -- the box left of the line
---         bx = x        by = y    -- the box right of the line
---     end
-
---     -- check both
---     local completed = 0
---     if try_complete_box(g, ax, ay, pid) then completed += 1 end
---     if try_complete_box(g, bx, by, pid) then completed += 1 end
-
---     return completed
--- end
-
-
--- i was struggling with several ideas on how to organise the structure, i succumbed to asking claude and it suggested to keep a grid of LINEs
--- yes this makes sense. I will implement it my own way.
-
--- function new_grid(cols, rows)
---     local h_lines = {} --    - - -  3   [y][x]  h line row 1
---     local v_lines = {} --   | | | | 4   [y][x]  v line row 1
---     local boxes = {}
--- -- [ 1 = [1, 2, 3],
--- --   2 = [1, 2, 3],
--- -- ] 3 = [1, 2, 3]
---     for y = 1, rows do
---         -- before each row i must set up the row index to put the cols in:
---         h_lines[y] = {} 
---         if y == rows then h_lines[y+1] = {} end
---         v_lines[y] = {}
---         boxes[y] = {}
---         for x = 1, cols do
---             h_lines[y][x] = false -- set each line to no one has drawn it yet
---             v_lines[y][x] = false
---             boxes[y][x] = false
-
---             -- every row will have an extra vline at the end so
---             if x == cols then v_lines[y][x+1] = false end
---             if y == rows then h_lines[y+1][x] = false end
---         end 
---     end
---     return{
---         rows = rows, 
---         cols = cols, 
---         h_ls = h_lines, 
---         v_ls = v_lines, 
---         bs = boxes,
-
---         draw = function(s)
---             for i = 1, s.rows do
---                 for j = 1, s.cols do
-
---                     draw_h_line(s, i, j)
---                     if i == s.rows then draw_h_line(s, i + 1, j) end -- the extra row at the bottom of grid
-
---                     draw_v_line(s, i, j)
---                     if j == s.cols then draw_v_line(s, i, j + 1) end
-
---                     -- boxes later
---                 end
---             end
---         end
---         }
--- end
-
--- function draw_h_line(s, i, j)
---     local player_id = s.h_ls[i][j] 
---     if player_id then
---         local x = board.x + ((j-1) * board.box_w)
---         local y = board.y + ((i-1) * board.box_h)
---         rectfill(x-1, y-1, x+board.box_w+1, y+1, players[player_id].col)
---     end
--- end
-
--- function draw_v_line(s, i, j)
---     local player_id = s.v_ls[i][j] 
---     if player_id then
---         local x = board.x + ((j-1) * board.box_w)
---         local y = board.y + ((i-1) * board.box_h)
---         rectfill(x-1, y-1, x+1, y+board.box_h+1, players[player_id].col)
---     end
--- end
-
--- for each side: neighbour offset (dx, dy) and the neighbour's matching side
--- sides = {
---     l = {dx=-1, dy=0,  opp="r"},
---     r = {dx=1,  dy=0,  opp="l"},
---     t = {dx=0,  dy=-1, opp="b"},
---     b = {dx=0,  dy=1,  opp="t"},
--- }
-
--- function set_edge(x_cell, y_cell, side, c)
---     local cell = get_cell(x_cell, y_cell)
---     if (cell[side]) return false   -- already taken
-
---     cell[side] = true
---     cell[side.."c"] = c
-
---     -- mirror onto the neighbour, if there is one
---     local d = sides[side]
---     local nx, ny = x_cell + d.dx, y_cell + d.dy
---     local n = get_cell(nx, ny)
---     if n then
---         n[d.opp] = true
---         n[d.opp.."c"] = c
---     end
---     return true
--- end
-
--- function get_cell(x_cell, y_cell)
---     local cols = board.w / board.box_w
---     local rows = board.h / board.box_h
---     if x_cell < 1 or x_cell > cols or y_cell < 1 or y_cell > rows then return nil end
---     return screens.game_screen.game_cells[(x_cell-1)*rows + y_cell]
--- end
--- function get_cell(x_cell, y_cell)
---     local rows = board.h / board.box_h
---     return screens.game_screen.game_cells[(x_cell-1)*rows + y_cell]
--- end
-
--- function get_new_game_cells(size)
---     local b = board
---     local num_cells_w = b.w / b.box_w
---     local num_cells_h = b.h / b.box_w
---     local res = {}
---     for i = 1, num_cells_w do
---         for j = 1, num_cells_h do
---             local x = b.x + ((i * b.box_w) - b.box_w)
---             local y = b.y + ((j * b.box_w) - b.box_w)
---             local v1 = 
---             add(res, new_game_cell(#res+1, x, y))
---         end
---     end
---     return res
--- end
-
-
--- function new_game_cell(id, x, y, vs)
---     return {
---         -- --full = false,
-
---         -- new system: vertices:
---         vs = vs, -- {v1, v2, v...}
-
---         id = id,
---         l = false,
---         r = false,
---         t = false,
---         b = false,
---         lc = col.blk,
---         rc = col.blk,
---         tc = col.blk,
---         bc = col.blk,
---         b_size = size,
---         x = x,
---         y = y,
---         w = board.box_w,
---         draw = function(s)
---             --rect(s.x+1, s.y+1, s.x + board.box_w-1,  s.y +board.box_w -1, col.red)
---             -- instead of a rectangle, lets color the lines based on lrtb
---             if (s.l) thick_line(3, s.x, s.y, s.lc, "l")
---             if (s.r) thick_line(3, s.x, s.y, s.rc, "r")
---             if (s.t) thick_line(3, s.x, s.y, s.tc, "t")
---             if (s.b) thick_line(3, s.x, s.y, s.bc, "b")
---         end
---     }
--- end
-
--- -- menu screens etc -- --
+-- -- menu screens etc -- -- ----------------------------------------------------------------------------------------
 function new_player_cust_screen()
     col_w = 25 -- w of a col box
     col_p = 6 -- pad btwn col boxes
