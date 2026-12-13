@@ -291,7 +291,34 @@ function new_line_cursor(gs, line)
         end
     }
 end
-    
+
+
+function box_scr_coords(bx, by)
+    local sx = left_edge + (bx-1) * board.box_w
+    local sy = top_edge + (by-1) * board.box_h
+    return sx, sy
+end
+
+function draw_hatched_box(x, y, col)
+    -- draws the top corner :)
+    for i = 0, board.box_h, 3 do
+        line(x+i, y, x, y+i, col)
+    end
+    -- draws the bottom corner :)
+    for j = -1, board.box_w, 3 do
+        line(x + board.box_w, y + j, x + j, y + board.box_w, col)
+    end
+end
+
+function draw_completed_boxes(comp_bs)
+    -- {vertex, player colour}
+    for b in all(comp_bs) do
+        local x,y = box_scr_coords(b[1].x, b[1].y)
+        draw_hatched_box(x, y, b[2])
+    end
+end
+
+
 
 function new_game_screen()
     return {
@@ -320,6 +347,8 @@ function new_game_screen()
             local curr_p = players[s.curr_p_idx]
 
             board:draw()
+
+            draw_completed_boxes(s.completed_boxes_vs)
 
             for l in all(s.lines) do
                 l:draw()
