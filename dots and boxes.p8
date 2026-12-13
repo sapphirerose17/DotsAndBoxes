@@ -128,6 +128,8 @@ function get_board_lines(vertices, cols, rows)
     return res
 end
 
+
+-- i made a massive lapse in judgement... the box doesnt need all lines to be the same player
 function check_boxes(v, p_idx, gs)
     local p = players[p_idx]
     -- check all 4 squares connected to v
