@@ -128,126 +128,174 @@ function get_board_lines(vertices, cols, rows)
     return res
 end
 
+function has_box(boxes, target_v)
+    for b in all(boxes) do
+        if (b[1] == target_v) return true
+    end
+    return false
+end
+
+function calculate_points(boxes, box_v, p)
+    if has_box(boxes, box_v) then return end
+    add(boxes, {box_v, p.col})
+    p.score += 1 
+end
+
+function line_owner(gs, x, y, dir)
+-- returns the player that drew a line, and bounds checks for edges
+
+-- this is claude code, i didnt know you could do this "and" trick
+    local row = gs.vertices[y]
+    local v = row and row[x]
+    local l = v and v[dir]
+    return l and l.p_idx
+
+end
 
 -- i made a massive lapse in judgement... the box doesnt need all lines to be the same player
 function check_boxes(v, p_idx, gs)
     local p = players[p_idx]
-    -- check all 4 squares connected to v
-    
-    -- check each line coming out, if match player...
-    -- down
-    -- if v.down.p_idx == p_idx then
-    --     -- check bot left
-    --     -- local down_v = gs.vertices[v.x][v.y+1]
-    --     -- if 
-        
-    -- end
+    local boxes = gs.completed_boxes_vs
 
-    if check_this_box("bl", v, p_idx, gs) then 
-        local box_v = gs.vertices[v.x-1][v.y]-- just tl vertex... so the vertex to the left of curr v
-        add(gs.completed_boxes_vs, {box_v, p.col})
-        p.score += 1 
+    -- is the bottom left box completed?
+    if check_this_box("bl", v, gs) then 
+        -- then get its top left vertex
+        local box_v = gs.vertices[v.y][v.x-1]
+        -- give the player a point of there is a new completed box
+        calculate_points(boxes, box_v, p)
     end
-    if check_this_box("tl", v, p_idx, gs) then 
-        local box_v = gs.vertices[v.x-1][v.y-1]
-        add(gs.completed_boxes_vs, {box_v, p.col})
-        p.score += 1 
+    if check_this_box("tl", v, gs) then 
+        local box_v = gs.vertices[v.y-1][v.x-1]
+        calculate_points(boxes, box_v, p)
     end
-    if check_this_box("tr", v, p_idx, gs) then 
-        local box_v = gs.vertices[v.x+1][v.y-1]
-        add(gs.completed_boxes_vs, {box_v, p.col})
-        p.score += 1 
+    if check_this_box("tr", v, gs) then 
+        local box_v = gs.vertices[v.y-1][v.x]
+        calculate_points(boxes, box_v, p)
     end
-    if check_this_box("br", v, p_idx, gs) then 
-        local box_v = gs.vertices[v.x][v.y]
-        add(gs.completed_boxes_vs, {box_v, p.col})
-        p.score += 1 
+    if check_this_box("br", v, gs) then 
+        local box_v = gs.vertices[v.y][v.x]
+        calculate_points(boxes, box_v, p)
     end
 end
 
-function check_this_box(quad, v, p_idx, gs)
-    -- will need to check that its not in completed
-    if quad == "bl" then
-        --   -v
-        -- |  |
-        --   -
-        local down = v.down
-        local left = gs.vertices[v.x][v.y+1].left
-        local up = gs.vertices[v.x-1][v.y+1].up
-        local right = gs.vertices[v.x-1][v.y].right
+function check_this_box(quad, v, gs)
+    local x, y = v.x, v.y
+    local a, b, c, d
 
-        if (down != nil and left != nil and up != nil and right != nil) then
-            return down.p_idx == p_idx and left.p_idx == p_idx and up.p_idx == p_idx and right.p_idx == p_idx 
-        end
-        return false
-
-        -- local down = v.down.p_idx == p_idx
-        -- local left = gs.vertices[v.x][v.y+1].left.p_idx == p_idx
-        -- local up = gs.vertices[v.x-1][v.y+1].up.p_idx == p_idx
-        -- local right = gs.vertices[v.x-1][v.y].right.p_idx == p_idx
-        -- return down and left and up and right 
+    if quad == "bl" then        -- v is the box's top-right corner
+        b = line_owner(gs, x,   y+1, "left")
+        c = line_owner(gs, x-1, y+1, "up")
+        a = line_owner(gs, x,   y,   "down")
+        d = line_owner(gs, x-1, y,   "right")
+    elseif quad == "tl" then    -- v is the bottom-right corner
+        a = line_owner(gs, x,   y,   "left")
+        b = line_owner(gs, x-1, y,   "up")
+        c = line_owner(gs, x-1, y-1, "right")
+        d = line_owner(gs, x,   y-1, "down")
+    elseif quad == "tr" then    -- v is the bottom-left corner
+        a = line_owner(gs, x,   y,   "up")
+        b = line_owner(gs, x,   y-1, "right")
+        c = line_owner(gs, x+1, y-1, "down")
+        d = line_owner(gs, x+1, y,   "left")
+    elseif quad == "br" then    -- v is the top-left corner
+        a = line_owner(gs, x,   y,   "right")
+        b = line_owner(gs, x+1, y,   "down")
+        c = line_owner(gs, x+1, y+1, "left")
+        d = line_owner(gs, x,   y+1, "up")
     end
-    if quad == "tl" then
-        --   -
-        -- |  |
-        --  - v
-        local left = v.left
-        local up = gs.vertices[v.x-1][v.y].up
-        local right = gs.vertices[v.x-1][v.y-1].right
-        local down = gs.vertices[v.x][v.y-1].down
 
-        if (down != nil and left != nil and up != nil and right != nil) then
-            return down.p_idx == p_idx and left.p_idx == p_idx and up.p_idx == p_idx and right.p_idx == p_idx 
-        end
-        return false
-
-        -- local left = v.left.p_idx == p_idx
-        -- local up = gs.vertices[v.x-1][v.y].up.p_idx == p_idx
-        -- local right = gs.vertices[v.x-1][v.y-1].right.p_idx == p_dx
-        -- local down = gs.vertices[v.x][v.y-1].down.p_idx == p_dx
-        -- return down and left and up and right 
-    end
-    if quad == "tr" then
-        --   -
-        -- |  |
-        -- v - 
-        local up = v.up
-        local right = gs.vertices[v.x][v.y-1].right
-        local down = gs.vertices[v.x+1][v.y-1].down
-        local left = gs.vertices[v.x+1][v.y].left
-
-        if (down != nil and left != nil and up != nil and right != nil) then
-            return down.p_idx == p_idx and left.p_idx == p_idx and up.p_idx == p_idx and right.p_idx == p_idx 
-        end
-        return false
-
-        -- local up = v.up.p_idx == p_idx
-        -- local right = gs.vertices[v.x][v.y-1].right.p_idx == p_dx
-        -- local down = gs.vertices[v.x+1][v.y-1].down.p_idx == p_dx
-        -- local left = gs.vertices[v.x+1][v.y].left.p_idx == p_idx
-        -- return down and left and up and right
-    end
-    if quad == "br" then
-        --  v-
-        -- |  |
-        --  - 
-        local right = v.right
-        local down = gs.vertices[v.x+1][v.y].down
-        local left = gs.vertices[v.x+1][v.y+1].left
-        local up = gs.vertices[v.x][v.y+1].up
-
-        if (down != nil and left != nil and up != nil and right != nil) then
-            return down.p_idx == p_idx and left.p_idx == p_idx and up.p_idx == p_idx and right.p_idx == p_idx 
-        end
-        return false
-
-        -- local right = v.right.p_idx == p_dx
-        -- local down = gs.vertices[v.x+1][v.y].down.p_idx == p_dx
-        -- local left = gs.vertices[v.x+1][v.y+1].left.p_idx == p_idx
-        -- local up = gs.vertices[v.x][v.y+1].up.p_idx == p_idx
-        -- return down and left and up and right
-    end
+    return a != nil and b != nil and c != nil and d != nil
 end
+
+-- function check_this_box(quad, v, p_idx, gs)
+--     -- will need to check that its not in completed
+--     if quad == "bl" then
+--         --   -v 
+--         -- |  |
+--         --   -
+
+--         -- store if the lines have been drawn by a player
+--         local down = v.down.p_idx
+--         local left = gs.vertices[v.y+1][v.x].left.p_idx
+--         local up = gs.vertices[v.y+1][v.x-1].up.p_idx
+--         local right = gs.vertices[v.y][v.x-1].right.p_idx
+
+--         return down != nil and left != nil and up != nil and right != nil -- aka there is a full box here
+
+
+
+--         -- if (down != nil and left != nil and up != nil and right != nil) then
+--         --     return down.p_idx == p_idx and left.p_idx == p_idx and up.p_idx == p_idx and right.p_idx == p_idx 
+--         -- end
+--         -- return false
+
+--         -- local down = v.down.p_idx == p_idx
+--         -- local left = gs.vertices[v.x][v.y+1].left.p_idx == p_idx
+--         -- local up = gs.vertices[v.x-1][v.y+1].up.p_idx == p_idx
+--         -- local right = gs.vertices[v.x-1][v.y].right.p_idx == p_idx
+--         -- return down and left and up and right 
+--     end
+--     if quad == "tl" then
+--         --   -
+--         -- |  |
+--         --  - v
+--         local left = v.left
+--         local up = gs.vertices[v.x-1][v.y].up
+--         local right = gs.vertices[v.x-1][v.y-1].right
+--         local down = gs.vertices[v.x][v.y-1].down
+
+--         if (down != nil and left != nil and up != nil and right != nil) then
+--             return down.p_idx == p_idx and left.p_idx == p_idx and up.p_idx == p_idx and right.p_idx == p_idx 
+--         end
+--         return false
+
+--         -- local left = v.left.p_idx == p_idx
+--         -- local up = gs.vertices[v.x-1][v.y].up.p_idx == p_idx
+--         -- local right = gs.vertices[v.x-1][v.y-1].right.p_idx == p_dx
+--         -- local down = gs.vertices[v.x][v.y-1].down.p_idx == p_dx
+--         -- return down and left and up and right 
+--     end
+--     if quad == "tr" then
+--         --   -
+--         -- |  |
+--         -- v - 
+--         local up = v.up
+--         local right = gs.vertices[v.x][v.y-1].right
+--         local down = gs.vertices[v.x+1][v.y-1].down
+--         local left = gs.vertices[v.x+1][v.y].left
+
+--         if (down != nil and left != nil and up != nil and right != nil) then
+--             return down.p_idx == p_idx and left.p_idx == p_idx and up.p_idx == p_idx and right.p_idx == p_idx 
+--         end
+--         return false
+
+--         -- local up = v.up.p_idx == p_idx
+--         -- local right = gs.vertices[v.x][v.y-1].right.p_idx == p_dx
+--         -- local down = gs.vertices[v.x+1][v.y-1].down.p_idx == p_dx
+--         -- local left = gs.vertices[v.x+1][v.y].left.p_idx == p_idx
+--         -- return down and left and up and right
+--     end
+--     if quad == "br" then
+--         --  v-
+--         -- |  |
+--         --  - 
+--         local right = v.right
+--         local down = gs.vertices[v.x+1][v.y].down
+--         local left = gs.vertices[v.x+1][v.y+1].left
+--         local up = gs.vertices[v.x][v.y+1].up
+
+--         if (down != nil and left != nil and up != nil and right != nil) then
+--             return down.p_idx == p_idx and left.p_idx == p_idx and up.p_idx == p_idx and right.p_idx == p_idx 
+--         end
+--         return false
+
+--         -- local right = v.right.p_idx == p_dx
+--         -- local down = gs.vertices[v.x+1][v.y].down.p_idx == p_dx
+--         -- local left = gs.vertices[v.x+1][v.y+1].left.p_idx == p_idx
+--         -- local up = gs.vertices[v.x][v.y+1].up.p_idx == p_idx
+--         -- return down and left and up and right
+--     end
+-- end
 
 function new_line_cursor(gs, line)
     return{
@@ -276,10 +324,10 @@ function new_line_cursor(gs, line)
             local v = s.curr_v
 
             if btnp(❎) then
-                if s.curr_line.p != nil then return end 
+                if s.curr_line.p_idx != nil then return end 
 
                 s.curr_line.num_placed += 1
-                s.curr_line.p = gs.curr_p_idx
+                s.curr_line.p_idx = gs.curr_p_idx
                 s.curr_line.c = players[gs.curr_p_idx].col
 
                 check_boxes(s.curr_v, gs.curr_p_idx, gs)
@@ -985,6 +1033,13 @@ end
 
 
 -- util ------------------------------------------------------------------------------------
+function contains(list, item)
+    for v in all(list) do
+        if (v == item) return true
+    end
+    return false
+end
+
 function thick_line(pxs, x, y, c, lrtp)
     -- num pxls thick, xy, col, side
     -- for l r t b lines of a box from top left corner
