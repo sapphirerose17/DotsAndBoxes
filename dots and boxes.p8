@@ -139,9 +139,10 @@ function has_box(boxes, target_v)
 end
 
 function calculate_points(boxes, box_v, p)
-    if has_box(boxes, box_v) then return end
+    if has_box(boxes, box_v) then return false end
     add(boxes, {box_v, p.col})
     p.score += 1 
+    return true
 end
 
 function line_owner(gs, x, y, dir)
@@ -157,26 +158,29 @@ end
 function check_boxes(v, p_idx, gs)
     local p = players[p_idx]
     local boxes = gs.completed_boxes_vs
+    local scored = false
 
     -- is the bottom left box completed?
     if check_this_box("bl", v, gs) then 
         -- then get its top left vertex
         local box_v = gs.vertices[v.y][v.x-1]
         -- give the player a point of there is a new completed box
-        calculate_points(boxes, box_v, p)
+        scored = calculate_points(boxes, box_v, p)
     end
     if check_this_box("tl", v, gs) then 
         local box_v = gs.vertices[v.y-1][v.x-1]
-        calculate_points(boxes, box_v, p)
+        scored = calculate_points(boxes, box_v, p)
     end
     if check_this_box("tr", v, gs) then 
         local box_v = gs.vertices[v.y-1][v.x]
-        calculate_points(boxes, box_v, p)
+        scored = calculate_points(boxes, box_v, p)
     end
     if check_this_box("br", v, gs) then 
         local box_v = gs.vertices[v.y][v.x]
-        calculate_points(boxes, box_v, p)
+        scored = calculate_points(boxes, box_v, p)
     end
+
+    return scored
 end
 
 function check_this_box(quad, v, gs)
@@ -241,9 +245,11 @@ function new_line_cursor(gs, line)
                 s.curr_line.p_idx = gs.curr_p_idx
                 s.curr_line.c = players[gs.curr_p_idx].col
 
-                check_boxes(s.curr_v, gs.curr_p_idx, gs)
+                local scored = check_boxes(s.curr_v, gs.curr_p_idx, gs)
 
-                gs.curr_p_idx = get_new_wrap_idx(gs.curr_p_idx, #players, "forwards")
+                if scored then return end -- have another turn if you scored
+
+                gs.curr_p_idx = get_new_wrap_idx(gs.curr_p_idx, #players, "forwards") -- otherwise go to next player
 
             end
 
