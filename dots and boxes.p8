@@ -572,31 +572,45 @@ function new_start_cursor()
         w = scr_w,
         h = 28,
         draw = function(s)
-            --rectfill(s.x, s.y, s.x + s.w, s.y + s.h, col.lgt_blu)
+            local u = 8
+            local w = 16
+            local h = 16
 
-            -- holy hardcode
-            sspr(96, 0, 16, 16, s.x+ 12, s.y - 5)
-            sspr(96, 8, 16, 16,  s.x+ 12, s.y - 5 + 8)
-            sspr(96, 16, 16, 16,  s.x+ 12, s.y - 5 + 16 + 5 + 1)
+            -- left
+            local lsx = 96
+            local lsy = 0
+            local loffx = 12
+            local loffy = -5
+            sspr(lsx, lsy,          w, h,   s.x + loffx,    s.y + loffy) -- top left corner
+            sspr(lsx, lsy + u,      w, h,   s.x + loffx,    s.y + loffy + u) -- left middle
+            sspr(lsx, lsy + (2*u),  w, h,   s.x + loffx,    s.y + loffy + (2*u) + 5 + 1) -- bottom left corner
 
-            sspr(105, 0, 18, 16, s.x+ 28, s.y - 5)
-            sspr(105, 0, 18, 16, s.x+ 28 + 18, s.y - 5)
-            sspr(105, 0, 18, 16, s.x+ 28 + 18 + 18, s.y - 5)
-            sspr(105, 0, 16, 16, s.x+ 28 + 18 + 18 + 18, s.y - 5)
-            sspr(105, 0, 16, 16, s.x+ 28 + 18 + 18 + 20, s.y - 5)
+            -- middle top
+            local mx = 105
+            local mty = 0
+            sspr(mx, mty, w + 2, h, s.x + (loffx+2*u),             s.y +loffy)
+            sspr(mx, mty, w + 2, h, s.x + (loffx+2*u) + (u)   + 2, s.y +loffy)
+            sspr(mx, mty, w + 2, h, s.x + (loffx+2*u) + (3*u) + 2, s.y +loffy)
+            sspr(mx, mty, w + 2, h, s.x + (loffx+2*u) + (5*u) + 2, s.y +loffy)
+            sspr(mx, mty, w,     h, s.x + (loffx+2*u) + (7*u) + 2, s.y +loffy)
 
-            sspr(105, 16, 18, 16, s.x+ 28, s.y - 5 + 16 + 5+1)
-            sspr(105, 16, 18, 16, s.x+ 28 + 18, s.y - 5+ 16 + 5+1)
-            sspr(105, 16, 18, 16, s.x+ 28 + 18 + 18, s.y - 5+ 16 + 5+1)
-            sspr(105, 16, 16, 16, s.x+ 28 + 18 + 18 + 18, s.y - 5+ 16 + 5+1)
-            sspr(105, 16, 16, 16, s.x+ 28 + 18 + 18 + 20, s.y - 5+ 16 + 5+1)
+            -- -middle bottom
+            local mby = 16
+            local mboffy = 6
+            sspr(mx, mby, w + 2, h, s.x + (loffx+2*u),               s.y +loffy + (2*u) + mboffy)
+            sspr(mx, mby, w + 2, h, s.x + (loffx+2*u) + (u)   + 2,   s.y +loffy + (2*u) + mboffy)
+            sspr(mx, mby, w + 2, h, s.x + (loffx+2*u) + (3*u) + 2,   s.y +loffy + (2*u) + mboffy)
+            sspr(mx, mby, w + 2, h, s.x + (loffx+2*u) + (5*u) + 2,   s.y +loffy + (2*u) + mboffy)
+            sspr(mx, mby, w,     h, s.x + (loffx+2*u) + (7*u) + 2,   s.y +loffy + (2*u) + mboffy)
 
-            sspr(112, 0, 16, 16, s.x+ 100, s.y - 5)
-            sspr(112, 8, 16, 16,  s.x+ 100, s.y - 5 + 8)
-            sspr(112, 16, 16, 16,  s.x+ 100, s.y - 5 + 16 + 5 + 1)
+            -- right
+            local rsx = 112
+            local rsy = 0
+            local roffx = 100
+            sspr(rsx, rsy,          w, h, s.x + roffx, s.y +loffy)
+            sspr(rsx, rsy + u,      w, h, s.x + roffx, s.y +loffy + u)
+            sspr(rsx, rsy + (2*u),  w, h, s.x + roffx, s.y +loffy + (2*u) + mboffy)
 
-            -- clean it up
-            
         end,
         update = function(s, btn_y)
             s.y = btn_y + 2
@@ -714,7 +728,11 @@ function init_clouds_background()
     clouds = {
         new_cloud(20, 20, s1, s1x, s1y, s1w, s1h), 
         new_cloud(80, 40, s1, s1x, s1y, s1w, s1h),
-        new_cloud(60, 40, s1, s1x, s1y, s1w, s1h)
+        new_cloud(60, 40, s1, s1x, s1y, s1w, s1h),
+        new_cloud(40, 60, s1, s1x, s1y, s1w, s1h),
+        new_cloud(100, 80, s1, s1x, s1y, s1w, s1h),
+        new_cloud(120, 120, s1, s1x, s1y, s1w, s1h),
+        new_cloud(130, 10, s1, s1x, s1y, s1w, s1h),
     } --new_cloud(60, 60, spr2, w, h)}
 end
 
@@ -732,7 +750,7 @@ function update_clouds_background()
             local newy = rnd(scr_h-c.sh)
             c.y = newy
         end
-        c.x -= 0.15
+        c.x -= 0.15 * c.spd
     end
 end
 
@@ -744,12 +762,17 @@ function new_cloud(x, y, spr, sx, sy, sw, sh)
         sx = sx,
         sy = sy,
         sw = sw,
-        sh = sh
+        sh = sh,
+        spd = rnd(1.5 - 0.5) + 0.5
     }
 end
 
 
 -- util ------------------------------------------------------------------------------------
+
+function lerp(a, b, t)
+    return a + (b - a) * t
+end
 
 function contains(list, item)
     for v in all(list) do
@@ -836,25 +859,25 @@ __gfx__
 0007700000000022222222222222222222222222000000022eeee200000000000777777777777777000000000000000005606666666666666666666666600650
 00700700000022222222222222222222222222220000022eee7ee200000000007777777777777777700000000000000005606555555555555555555555566065
 00000000000022eeeeeeeeeeeeeeeeeeeeeeeeee00002ee77eeee200000007777777777777777777770000000000000056065000000000000000000000056065
-0000000000022e7777e7eeeeeeeeeeeeee7777770002e7eeeeeee200000077777777777777777777777000000000000056065007707770700000000770056065
+0000000000022e7777e7eeeeeeeeeeeeee7777770002e7eeeeeee200000077777777777777777777777000000000000056065007707770000070007770056065
 0000000000022e7eeeeeeeeeeeeeeeeeeeeeeeee0002eeeeeeeee200000777777777777777777777777777000000000056065070000000000000000007056065
 0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee00002eeeeeeee200000777777777777777777777777777700000000056065070000000000000000007056065
 0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000022eeeeee200000777777777777777777777777777770000000056065000000000000000000000056065
 0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee000000022eeee200007777777777777777777777777777777000000056065000000000000000000007056065
-0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee00000000022ee200077777777777777777777777777777777000000056065000000000000000000007056065
-0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000022000777777777777777777777777777777777000000056065000000000000000000007056065
+0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee00000000022ee200077777777777777777777777777777777000000056065070000000000000000007056065
+0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000022000777777777777777777777777777777777000000056065000000000000000000000056065
 0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000677777777777777777777777777777777000000056065000000000000000000000056065
-0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000777777777777777777777777777777766000000056065000000000000000000007056065
+0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000777777777777777777777777777777766000000056065000000000000000000000056065
 0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000677777777777777777777777777777660000000056065000000000000000000000056065
-0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000667777777777777666667766666666600000000056065070000000000000000000056065
+0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000667777777777777666667766666666600000000056065000000000000000000000056065
 0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000066666777766667666666666666666000000000056065000000000000000000000056065
-0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000000666666666666600666660000000000000000056065070000000000000000000056065
-0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000000006666666660000000000000000000000000056065070000000000000000000056065
-0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000000000000000000000000000000000000000000056065070000000000000000000056065
+0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000000666666666666600666660000000000000000056065070000000000000000007056065
+0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000000006666666660000000000000000000000000056065070000000000000000007056065
+0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000000000000000000000000000000000000000000056065070000000000000000007056065
 0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000000000000000000000000000000000000000000056065000000000000000000000056065
 0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000000000000000000000000000000000000000000056065070000000000000000007056065
 0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000000000000000000000000000000000000000000056065070000000000000000007056065
-0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000000000000000000000000000000000000000000056065007700000000707770770056065
+0000000000022eeeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000000000000000000000000000000000000000000056065007700707700000770770056065
 00000000000022eeeeeeeeeeeeeeeeeeeeeeeeee0000000000000000000000000000000000000000000000000000000056065000000000000000000000056065
 00000000000022222222222222222222222222220000000000000000000000000000000000000000000000000000000056066555555555555555555555560650
 00000000000000222222222222222222222222220000000000000000000000000000000000000000000000000000000005600666666666666666666666660650
