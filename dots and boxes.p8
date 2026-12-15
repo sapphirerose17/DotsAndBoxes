@@ -27,8 +27,12 @@ top_edge = nil
 num_players = 2 -- starts 2 default -- 2,3,4
 players = {}
 
+-- clouds background
+clouds = {}
+
 -- game loop ------------------------------------------------------------------------------------
 function _init()
+    init_clouds_background()
     screens = {
         start_screen = new_start_screen(), 
         player_cust_screen = new_player_cust_screen(),
@@ -38,11 +42,13 @@ function _init()
 end
 
 function _update60()
+    update_clouds_background()
     curr_screen:update()
 end
 
 function _draw()
     cls()
+    draw_clouds_background()
     draw_debug()
     curr_screen:draw()
 end
@@ -345,7 +351,7 @@ function new_game_screen()
         end,
         draw = function(s)
 
-            draw_clouds_background()
+            
 
             local curr_p = players[s.curr_p_idx]
 
@@ -676,16 +682,45 @@ function new_board(size)
 end
 
 ----  pretties ----
-function draw_clouds_background()
-    cls(col.lgt_blu)
-    --local clouds = {new_cloud(x, y, spr), }
+function init_clouds_background()
+    local s1x = 56
+    local s1y = 0
+    local s1w = 32
+    local s1h = 24
+    clouds = {
+        new_cloud(20, 20, s1, s1x, s1y, s1w, s1h), 
+        new_cloud(80, 40, s1, s1x, s1y, s1w, s1h),
+        new_cloud(60, 40, s1, s1x, s1y, s1w, s1h)
+    } --new_cloud(60, 60, spr2, w, h)}
 end
 
-function new_cloud(x, y, spr)
+function draw_clouds_background()
+    cls(col.lgt_blu)
+    for c in all(clouds) do
+        sspr(c.sx, c.sy, c.sw, c.sh, c.x, c.y)
+    end
+end
+
+function update_clouds_background()
+    for c in all(clouds) do
+        if c.x < 0 - c.sw then 
+            c.x = scr_w
+            local newy = rnd(scr_h-c.sh)
+            c.y = newy
+        end
+        c.x -= 0.15
+    end
+end
+
+function new_cloud(x, y, spr, sx, sy, sw, sh)
     return{
         x = x,
         y = y,
-        spr = spr
+        spr = spr,
+        sx = sx,
+        sy = sy,
+        sw = sw,
+        sh = sh
     }
 end
 
