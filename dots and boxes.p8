@@ -541,6 +541,9 @@ function new_start_screen()
                 curr_btn.opts_idx = new_idx
                 curr_btn:update()
             end   
+
+            s.cursor:update(s.btns[s.sel_btn_idx].y)
+
         end,
         
         draw = function(s)
@@ -560,7 +563,7 @@ function new_start_screen()
             for b in all(s.btns) do
                 b:draw()
             end
-            print_c("press X to continue", scr_c, 120, col.pnk)
+            print_c("press ❎ to continue", scr_c, 120, col.drk_prp)
         end
     }
 end
@@ -613,7 +616,12 @@ function new_start_cursor()
 
         end,
         update = function(s, btn_y)
-            s.y = btn_y + 2
+            --s.y = btn_y + 2
+            --while s.y > btn_y + 2 do
+            local off = 2
+            if btn_y > 50 then off = 3 end -- tryna fix an offset bug on btm btn
+            s.y = lerp(s.y, btn_y + off, 0.5)
+           --end
         end
     }
 end
