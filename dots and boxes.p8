@@ -235,18 +235,25 @@ function new_line_cursor(gs, line)
             local y1 = top_edge + (s.curr_line.v1.y -1) * board.box_w
             local x2 = left_edge + (s.curr_line.v2.x -1) * board.box_w
             local y2 = top_edge + (s.curr_line.v2.y -1) * board.box_w
+
+            -- is this the real vertex? why arent my lines matching up with it? -- fixed
+            local v_x = left_edge + ((s.curr_v.x - 1) * board.box_w)
+            local v_y = top_edge + ((s.curr_v.y - 1) * board.box_w)
+
             -- rectfill(x1 -off, y1 -off, x2 +off, y2 +off, s.c)
-            rectfill(x1 -off-1, y1 -off-1, x2 +off, y2 +off, players[gs.curr_p_idx].col)
+            -- rectfill(x1 -off-1, y1 -off-1, x2 +off, y2 +off, players[gs.curr_p_idx].col)
+            --rectfill(x1 -off-1, y1 -off-1, x1 +off, y1 +off, players[gs.curr_p_idx].col)
+
+            rectfill(v_x- 1, v_y-1 , v_x +off, v_y +off, players[gs.curr_p_idx].col)
             rect(x1 -off-1, y1 -off-1, x2 +off, y2 +off, col.lgt_gry)
             rect(x1 -off-2, y1 -off-2, x2 +off + 1, y2 +off + 1, s.c)
 
 
 
-            -- is this the real vertex? why arent my lines matching up with it? -- fixed
-            local v_x = left_edge + ((s.curr_v.x - 1) * board.box_w)
-            local v_y = top_edge + ((s.curr_v.y - 1) * board.box_w)
+
             -- rectfill(v_x, v_y, v_x + off, v_y + off, col.lgt_grn)
             sspr(5*8, 8*8, 6, 6, v_x-3, v_y-3)
+            
 
         end,
 
@@ -377,9 +384,20 @@ function new_game_screen()
             
             -- player scores
             -- board x starts 14 tf 100 size large
-            local tab = (100/#players)
+            -- local tab = (100/#players)
+            -- for p in all(players) do
+            --     print("p"..p.id..":"..p.score, 14 + (tab* (p.id - 1)), 117, p.col)
+            -- end
+
+            local thing = 128/#players
+            local dist = thing/2.0
+            local n = 0
             for p in all(players) do
-                print("p"..p.id..":"..p.score, 14 + (tab* (p.id - 1)), 117, p.col)
+                local p_score_text = "p" .. p.id ..":" .. p.score
+                local p_score_width = (#p_score_text * 4) / 2 -- * 4 just to explicitly signify length of each character
+                local pos = (thing * n) + dist - p_score_width
+                print(p_score_text, pos, 117, p.col)
+                n += 1
             end
 
             s.cursor:draw()
@@ -401,7 +419,8 @@ function new_player_cust_screen()
         curr_player_idx = 1,
         col_opts = {
             new_col_opt(20, 46, col.pnk),
-            new_col_opt(20 + col_w + col_p, 46, col.lgt_blu),
+            -- new_col_opt(20 + col_w + col_p, 46, col.lgt_blu),
+            new_col_opt(20 + col_w + col_p, 46, col.wht),
             new_col_opt(20 + col_w*2 + col_p*2, 46, col.ylw),
             new_col_opt(20, 77, col.lgt_grn),
             new_col_opt(20 + col_w + col_p, 77, col.org),
@@ -476,7 +495,7 @@ function new_player_cust_screen()
                 sspr(7*8, 0, 32, 24, 20 + 20*i, 16+off)
             end
 
-            print_c("player "..players[s.curr_player_idx].id, scr_c, 16, col.drk_prp)
+            print_c("player "..players[s.curr_player_idx].id .. "/"..#players, scr_c, 16, col.drk_prp)
             print_c("select your colour", scr_c, 25, col.pnk)
 
             rectfill(14, 40, 113, 108, col.wht)
@@ -751,7 +770,7 @@ function new_board(size)
 
             rect(s.x-1, s.y-1, s.x+s.w, s.y+s.h, col.drk_blu)
             rect(s.x-2, s.y-2, s.x+s.w + 1, s.y+s.h + 1, col.drk_blu)
-            rect(s.x-5, s.y-5, s.x+s.w+5, s.y+s.h+5, col.drk_blu)
+            --rect(s.x-5, s.y-5, s.x+s.w+5, s.y+s.h+5, col.drk_blu)
             for i = 0, (s.w/s.box_w) - 1 do
                 for j = 0, (s.h/s.box_h) - 1 do 
                     sspr(8*8, 8*8, 10, 10, s.x + i * s.box_w, s.y + j * s.box_h)
