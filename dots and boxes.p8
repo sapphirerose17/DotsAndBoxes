@@ -229,6 +229,10 @@ function new_line_cursor(gs, line)
         curr_v = line.v1,
         c = col.drk_gry,
 
+
+        lerpvx = left_edge,
+        lerpvy = top_edge,
+
         draw = function(s)
             local off = 1
             local x1 = left_edge + (s.curr_line.v1.x -1) * board.box_w
@@ -240,19 +244,19 @@ function new_line_cursor(gs, line)
             local v_x = left_edge + ((s.curr_v.x - 1) * board.box_w)
             local v_y = top_edge + ((s.curr_v.y - 1) * board.box_w)
 
-            -- rectfill(x1 -off, y1 -off, x2 +off, y2 +off, s.c)
-            -- rectfill(x1 -off-1, y1 -off-1, x2 +off, y2 +off, players[gs.curr_p_idx].col)
-            --rectfill(x1 -off-1, y1 -off-1, x1 +off, y1 +off, players[gs.curr_p_idx].col)
+
 
             rectfill(v_x- 1, v_y-1 , v_x +off, v_y +off, players[gs.curr_p_idx].col)
             rect(x1 -off-1, y1 -off-1, x2 +off, y2 +off, col.lgt_gry)
             rect(x1 -off-2, y1 -off-2, x2 +off + 1, y2 +off + 1, s.c)
 
 
+            s.lerpvx = lerp(s.lerpvx, v_x, 0.3)
+            s.lerpvy = lerp(s.lerpvy, v_y, 0.3)
+            sspr(5*8, 8*8, 6, 6, s.lerpvx-3, s.lerpvy-3)
 
 
-            -- rectfill(v_x, v_y, v_x + off, v_y + off, col.lgt_grn)
-            sspr(5*8, 8*8, 6, 6, v_x-3, v_y-3)
+            --sspr(5*8, 8*8, 6, 6, v_x-3, v_y-3)
             
 
         end,
@@ -382,13 +386,7 @@ function new_game_screen()
             -- player turn
             print_c("player "..curr_p.id.."'s turn!", scr_c, 13, curr_p.col)
             
-            -- player scores
-            -- board x starts 14 tf 100 size large
-            -- local tab = (100/#players)
-            -- for p in all(players) do
-            --     print("p"..p.id..":"..p.score, 14 + (tab* (p.id - 1)), 117, p.col)
-            -- end
-
+            -- player scores -- thanks hen
             local thing = 128/#players
             local dist = thing/2.0
             local n = 0
@@ -420,7 +418,7 @@ function new_player_cust_screen()
         col_opts = {
             new_col_opt(20, 46, col.pnk),
             -- new_col_opt(20 + col_w + col_p, 46, col.lgt_blu),
-            new_col_opt(20 + col_w + col_p, 46, col.wht),
+            new_col_opt(20 + col_w + col_p, 46, col.brn),
             new_col_opt(20 + col_w*2 + col_p*2, 46, col.ylw),
             new_col_opt(20, 77, col.lgt_grn),
             new_col_opt(20 + col_w + col_p, 77, col.org),
@@ -437,6 +435,7 @@ function new_player_cust_screen()
         end,
         update = function(s)
             if btnp(❎) then
+                
                 local curr_col = s.col_opts[s.sel_col_idx]
                 if (curr_col.avail == false) return
                 players[s.curr_player_idx].col = curr_col.c
@@ -444,13 +443,16 @@ function new_player_cust_screen()
 
                 local new_idx = s.curr_player_idx + 1
                 if new_idx > #players then 
+                    sfx(2)
                     screens.game_screen:init()
                     curr_screen = screens.game_screen
                 else 
+                    sfx(3)
                     s.curr_player_idx = new_idx
                 end
             end
             if btnp(⬆️) then
+                sfx(0)
                 local new_idx = nil
                 for i = 1, 3 do
                     new_idx = get_new_wrap_idx(s.sel_col_idx, #s.col_opts, "backwards")
@@ -460,6 +462,7 @@ function new_player_cust_screen()
                 s.cursor:update(curr_col)    
             end
             if btnp(⬇️) then
+                sfx(0)
                 local new_idx = nil
                 for i = 1, 3 do
                     new_idx = get_new_wrap_idx(s.sel_col_idx, #s.col_opts, "forwards")
@@ -469,12 +472,14 @@ function new_player_cust_screen()
                 s.cursor:update(curr_col)
             end
             if btnp(⬅️) then
+                sfx(0)
                 local new_idx = get_new_wrap_idx(s.sel_col_idx, #s.col_opts, "backwards")
                 s.sel_col_idx = new_idx
                 local curr_col = s.col_opts[s.sel_col_idx]
                 s.cursor:update(curr_col)
             end
             if btnp(➡️) then
+                sfx(0)
                 local new_idx = get_new_wrap_idx(s.sel_col_idx, #s.col_opts, "forwards")
                 s.sel_col_idx = new_idx
                 local curr_col = s.col_opts[s.sel_col_idx]
@@ -498,13 +503,33 @@ function new_player_cust_screen()
             print_c("player "..players[s.curr_player_idx].id .. "/"..#players, scr_c, 16, col.drk_prp)
             print_c("select your colour", scr_c, 25, col.pnk)
 
-            rectfill(14, 40, 113, 108, col.wht)
+            rectfill(14, 40, 113, 108, col.drk_blu)
+            -- rectfill(16, 42, 111, 106, col.drk_blu)
             for c in all(s.col_opts) do
                 c:draw()
             end
+
+            draw_dpad(100, 2)
+            --print_c("press (Z) to continue", scr_c, 120, col.drk_prp)
+
             s.cursor:draw()
+            
         end
     }
+end
+
+function draw_dpad(x, y)
+    --⬅️➡️⬆️⬇️❎▥
+    local w = 6
+    local h = 4
+    local pad = 2
+
+    print("⬆️", x + w + pad, y, col.drk_prp)
+    print("⬇️", x + w + pad, y + h*2 + pad*2, col.drk_prp)
+    print("⬅️", x, y + h + pad, col.drk_prp)
+    print("➡️", x + 2*w + pad*2, y + h + pad, col.drk_prp)
+
+    print("❎", x + w + pad, y + h + pad, col.drk_prp)
 end
 
 function new_player(id)
@@ -545,7 +570,6 @@ function new_player_cust_cursor(x, y)
             sspr(rsx, rsy + (2*u),  w, h, s.x + roffx, s.y +loffy + (2*u) + 5)
 
         
-        
         end,
         update = function(s, curr_col)
             s.x = lerp(s.x, curr_col.x -1, 0.2)
@@ -575,30 +599,37 @@ function new_start_screen()
     return {
         id = "start",
         cursor = new_start_cursor(),
-        btns = {new_start_btn(40, "board size", {"small", "medium", "large"}), 
-                new_start_btn(80, "players", {"2", "3", "4"})},
+        -- btns = {new_start_btn(40, "board size", {"small", "medium", "large"}), 
+        --         new_start_btn(80, "players", {"2", "3", "4"})},
+        btns = {new_start_btn(32, "board size", {"small", "medium", "large"}), 
+        new_start_btn(72, "players", {"2", "3", "4"})},
         sel_btn_idx = 1,
 
         update = function(s)
             if btnp(❎) then
+                sfx(2)
                 screens.player_cust_screen:init()
                 curr_screen = screens.player_cust_screen
             end
             if btnp(⬆️) then
+                sfx(0)
                 s.sel_btn_idx = get_new_wrap_idx(s.sel_btn_idx, #s.btns, "backwards")
                 s.cursor:update(s.btns[s.sel_btn_idx].y)
             end
             if btnp(⬇️) then
+                sfx(0)
                 s.sel_btn_idx = get_new_wrap_idx(s.sel_btn_idx, #s.btns, "forwards")
                 s.cursor:update(s.btns[s.sel_btn_idx].y)
             end
             if btnp(⬅️) then
+                sfx(1)
                 local curr_btn = s.btns[s.sel_btn_idx]
                 local new_idx = get_new_wrap_idx(curr_btn.opts_idx, #curr_btn.opts, "backwards")
                 curr_btn.opts_idx = new_idx
                 curr_btn:update()
             end
             if btnp(➡️) then
+                sfx(1)
                 local curr_btn = s.btns[s.sel_btn_idx]
                 local new_idx = get_new_wrap_idx(curr_btn.opts_idx, #curr_btn.opts, "forwards")
                 curr_btn.opts_idx = new_idx
@@ -622,13 +653,15 @@ function new_start_screen()
 
             -- logo - to change
             --print_c("dots & boxes !! :)", scr_w/2, 10, col.pnk)
-            draw_logo()
+            draw_logo(4, 4) -- 4 10
             
             -- buttons
             for b in all(s.btns) do
                 b:draw()
             end
-            print_c("press ❎ to continue", scr_c, 120, col.drk_prp)
+            print_c("press ❎ to continue", scr_c + 7, 116, col.drk_prp)
+
+            draw_dpad(5, 110)
         end
     }
 end
@@ -684,7 +717,7 @@ function new_start_cursor()
             --s.y = btn_y + 2
             --while s.y > btn_y + 2 do
             local off = 2
-            if btn_y > 50 then off = 3 end -- tryna fix an offset bug on btm btn
+            -- if btn_y > 50 then off = 3 end -- tryna fix an offset bug on btm btn
             s.y = lerp(s.y, btn_y + off, 0.3)
            --end
         end
@@ -798,9 +831,9 @@ end
 
 ----  pretties ----
 
-function draw_logo()
+function draw_logo(x, y)
     local d = {sx = 0, sy = 4*8, sw = 16*8, sh = 4*8}
-    sspr(d.sx, d.sy, d.sw, d.sh, 4, 10)
+    sspr(d.sx, d.sy, d.sw, d.sh, x, y)
 end
 
 function init_clouds_background()
@@ -861,6 +894,7 @@ end
 -- util ------------------------------------------------------------------------------------
 
 function lerp(a, b, t)
+    if abs(b - a) < 0.5 then return b end -- snap to target if close enough, avoid being off
     return a + (b - a) * t
 end
 
@@ -1023,3 +1057,17 @@ __gfx__
 00006667777776666666677766660000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 00000666666666666666666666600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 00000066666666000006666660000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+__sfx__
+000800001a75021750247502d7002a700277002970000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700
+00080000207501d7501f7002170000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700
+000800001b7501b750177501775027750277500070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700
+00100000227502a750007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700
+001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+011000000c7500c7500c7500c7500c7500c7500c7500c7500c7500c7500c7500c7500c7500c7500c7500c7500e7500e7500e7500e7500e7500e7500e7500e7501375013750137501375013750137501375013750
+001000001005010750107501075010750107501075010750107501075010750107501075010750107501075010750107501075010750107501075010750107501075010750107501075010750107501075010750
+001000001305013750137501375013750137501375013750137501375013750137501375013750137501375011750117501175011750117501175011750117501575015750157501575015750157501575015750
+001000001705017750177501775017750177501775017750157501575015750157501575015750157501575015750157501575015750157501575015750157500c7500c7500c7500c7500c7500c7500c7500c750
+__music__
+02 05060708
+00 01424344
+
