@@ -503,13 +503,14 @@ function new_player_cust_screen()
             print_c("player "..players[s.curr_player_idx].id .. "/"..#players, scr_c, 16, col.drk_prp)
             print_c("select your colour", scr_c, 25, col.pnk)
 
-            rectfill(14, 40, 113, 108, col.drk_blu)
-            -- rectfill(16, 42, 111, 106, col.drk_blu)
+            --rectfill(14, 40, 113, 108, col.drk_blu)
+
             for c in all(s.col_opts) do
                 c:draw()
             end
 
             draw_dpad(100, 2)
+            print("<back (z)", 2, 6, col.drk_prp)
             --print_c("press (Z) to continue", scr_c, 120, col.drk_prp)
 
             s.cursor:draw()
@@ -601,7 +602,7 @@ function new_start_screen()
         cursor = new_start_cursor(),
         -- btns = {new_start_btn(40, "board size", {"small", "medium", "large"}), 
         --         new_start_btn(80, "players", {"2", "3", "4"})},
-        btns = {new_start_btn(32, "board size", {"small", "medium", "large"}), 
+        btns = {new_start_btn(34, "board size", {"small", "medium", "large"}), 
         new_start_btn(72, "players", {"2", "3", "4"})},
         sel_btn_idx = 1,
 
