@@ -36,7 +36,8 @@ function _init()
     screens = {
         start_screen = new_start_screen(), 
         player_cust_screen = new_player_cust_screen(),
-        game_screen = new_game_screen()
+        game_screen = new_game_screen(),
+        options_screen = new_options_screen()
         }
     curr_screen = screens.start_screen
 end
@@ -384,6 +385,13 @@ function new_game_screen()
             end
 
             -- player turn
+            --draw_stationery_backround_clouds()
+            --sspr(7*8, 0, 32, 24, 36, 2)
+            for i = 0, 4 do
+                local off = 0
+                if i%2 == 0 then off = 1 end
+                sspr(7*8, 0, 32, 24, 22 + 13*i, 1+off)
+            end
             print_c("player "..curr_p.id.."'s turn!", scr_c, 13, curr_p.col)
             
             -- player scores -- thanks hen
@@ -394,6 +402,7 @@ function new_game_screen()
                 local p_score_text = "p" .. p.id ..":" .. p.score
                 local p_score_width = (#p_score_text * 4) / 2 -- * 4 just to explicitly signify length of each character
                 local pos = (thing * n) + dist - p_score_width
+                sspr(7*8, 0, 32, 24, pos-8, 107)
                 print(p_score_text, pos, 117, p.col)
                 n += 1
             end
@@ -409,6 +418,62 @@ end
 
 
 -- -- menu screens etc -- -- ----------------------------------------------------------------------------------------
+function new_options_btn(y, txt_lines)
+    return {
+        y = y,
+        txt = txt_lines,
+        spr_n = 1,
+        hlf_btn = 32,
+        btn_spr_w = 4,
+        update = function(s) 
+
+        end,
+        draw = function(s) 
+            local bl1 = (scr_w/2)-s.hlf_btn
+            local bl2 = scr_w/2
+            spr(s.spr_n, bl1, s.y, s.btn_spr_w, s.btn_spr_w)
+            spr(s.spr_n, bl2, s.y, s.btn_spr_w, s.btn_spr_w, true, false)
+            print_c(s.txt[1], scr_w/2, s.y + 9, col.blk)
+            if #s.txt > 1 then print_c(s.txt[2], scr_w/2, s.y + 15, col.blk) end
+            if #s.txt > 2 then print_c(s.txt[3], scr_w/2, s.y + 21, col.blk) end
+        end
+    }
+end
+
+function new_options_screen(is_cust)
+    --is_cust = false
+    local btns_start_y = 35
+    local btn_dist = 30
+    if not is_cust then 
+        btns_start_y = 42 
+        btn_dist = 35
+    end
+    return{
+        btns = {
+            new_options_btn(btns_start_y, {"BACK TO", "PLAYER COLOUR", "SELECTION"}),
+            new_options_btn(btns_start_y + btn_dist, {"BACK TO", "START"})
+        },
+        update = function(s)
+
+        end,
+        draw = function(s)
+            draw_clouds_background()
+            draw_stationery_backround_clouds()
+            print_c("oPTIONS", scr_c, 20, col.drk_prp)
+            draw_dpad(100,2)
+
+            for b in all(s.btns) do
+                b:draw()
+            end
+
+            if is_cust then
+                add(s.btns, new_options_btn(btns_start_y + btn_dist*2, {"CLEAR COLOUR", "SELECTION"}))
+            end
+        end
+    }
+end
+
+
 function new_player_cust_screen()
     col_w = 25 -- w of a col box
     col_p = 6 -- pad btwn col boxes
@@ -434,6 +499,10 @@ function new_player_cust_screen()
             end
         end,
         update = function(s)
+            if btnp(4) then
+                screens.options_screen = new_options_screen(true)
+                curr_screen = screens.options_screen
+            end
             if btnp(❎) then
                 
                 local curr_col = s.col_opts[s.sel_col_idx]
@@ -490,17 +559,9 @@ function new_player_cust_screen()
         draw = function(s)
             draw_clouds_background()
 
-            -- stationary bg clouds
-            sspr(7*8, 0, 32, 24, 36, 7)
-            sspr(7*8, 0, 32, 24, 50, 6)
-            sspr(7*8, 0, 32, 24, 62, 9)
-            for i = 0, 3 do
-                local off = 0
-                if i%2 == 0 then off = 2 end
-                sspr(7*8, 0, 32, 24, 20 + 20*i, 16+off)
-            end
+            draw_stationery_backround_clouds()
 
-            print_c("player "..players[s.curr_player_idx].id .. "/"..#players, scr_c, 16, col.drk_prp)
+            print_c("pLAYER "..players[s.curr_player_idx].id .. "/"..#players, scr_c, 16, col.drk_prp)
             print_c("select your colour", scr_c, 25, col.pnk)
 
             --rectfill(14, 40, 113, 108, col.drk_blu)
@@ -510,7 +571,8 @@ function new_player_cust_screen()
             end
 
             draw_dpad(100, 2)
-            print("<back (z)", 2, 6, col.drk_prp)
+            print("oPTIONS", 2, 6, col.drk_prp)
+            print("(z)", 10, 13, col.drk_prp)
             --print_c("press (Z) to continue", scr_c, 120, col.drk_prp)
 
             s.cursor:draw()
@@ -602,8 +664,8 @@ function new_start_screen()
         cursor = new_start_cursor(),
         -- btns = {new_start_btn(40, "board size", {"small", "medium", "large"}), 
         --         new_start_btn(80, "players", {"2", "3", "4"})},
-        btns = {new_start_btn(34, "board size", {"small", "medium", "large"}), 
-        new_start_btn(72, "players", {"2", "3", "4"})},
+        btns = {new_start_btn(34, "bOARD sIZE", {"small", "medium", "large"}), 
+        new_start_btn(72, "pLAYERS", {"2", "3", "4"})},
         sel_btn_idx = 1,
 
         update = function(s)
@@ -736,11 +798,11 @@ function new_start_btn(y, txt, opts)
         btn_spr_w = 4,
         update = function(s) 
             -- a bit scuffed but oh well 
-            if s.txt == "board size" then 
+            if s.txt == "bOARD sIZE" then 
                 size = s.opts[s.opts_idx]
                 debug_p = size
             end
-            if s.txt == "players" then 
+            if s.txt == "pLAYERS" then 
                 num_players = tonum(s.opts[s.opts_idx])
                 --add(debug, num_players)
             end
@@ -762,19 +824,19 @@ function new_start_btn(y, txt, opts)
     }
 end
 
-function new_cell()
-    return {
-        id = id,
-        l = false,
-        r = false, 
-        t = false,
-        b = false,
-        claimer = nil,
-        draw = function(s, drwr)
+-- function new_cell()
+--     return {
+--         id = id,
+--         l = false,
+--         r = false, 
+--         t = false,
+--         b = false,
+--         claimer = nil,
+--         draw = function(s, drwr)
 
-        end
-    }
-end
+--         end
+--     }
+-- end
 
 function new_board(size)
     local bw = 10
@@ -891,6 +953,17 @@ function new_cloud(x, y, sx, sy, sw, sh)
     }
 end
 
+function draw_stationery_backround_clouds()
+    -- stationary bg clouds
+    sspr(7*8, 0, 32, 24, 36, 7)
+    sspr(7*8, 0, 32, 24, 50, 6)
+    sspr(7*8, 0, 32, 24, 62, 9)
+    for i = 0, 3 do
+        local off = 0
+        if i%2 == 0 then off = 2 end
+        sspr(7*8, 0, 32, 24, 20 + 20*i, 16+off)
+    end
+end
 
 -- util ------------------------------------------------------------------------------------
 
