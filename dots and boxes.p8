@@ -22,7 +22,7 @@ board = nil
 size = "small" -- starts small default -- large, medium, small
 left_edge = nil
 top_edge = nil
-push_down_board = 2
+push_down_board = 7
 
 -- players
 num_players = 2 -- starts 2 default -- 2,3,4
@@ -407,9 +407,9 @@ function new_game_screen()
             for i = 0, 3 do
                 local off = 0
                 if i%2 == 0 then off = 1 end
-                sspr(7*8, 0, 32, 24, 28 + 13*i, 1+off)
+                sspr(7*8, 0, 32, 24, 27 + 13*i, 6+off)
             end
-            print_c("player "..curr_p.id.."'s turn!", scr_c, 13, curr_p.col)
+            print_c("player "..curr_p.id.."'s turn!", scr_c, 15, curr_p.col)
             
             -- player scores -- thanks hen
             local thing = 128/#players
@@ -419,8 +419,8 @@ function new_game_screen()
                 local p_score_text = "p" .. p.id ..":" .. p.score
                 local p_score_width = (#p_score_text * 4) / 2 -- * 4 just to explicitly signify length of each character
                 local pos = (thing * n) + dist - p_score_width
-                sspr(4*8, 10*8, 16, 16, pos-5, 107)
-                sspr(4*8, 10*8, 16, 16, pos-5 + 8, 107, false, true)
+                sspr(4*8, 10*8, 16, 16, pos-8, 112)
+                sspr(4*8, 10*8, 16, 16, pos-8 + 16, 112, 16, 16, true, false)
                 print(p_score_text, pos, 117, p.col)
                 n += 1
             end
