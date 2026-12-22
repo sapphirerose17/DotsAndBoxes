@@ -22,7 +22,7 @@ board = nil
 size = "small" -- starts small default -- large, medium, small
 left_edge = nil
 top_edge = nil
-push_down_board = 7
+push_down_board = 7 
 
 -- players
 num_players = 2 -- starts 2 default -- 2,3,4
@@ -433,6 +433,10 @@ function new_game_screen()
 
         end,
         update = function(s)
+            if btnp(4) then
+                screens.options_screen = new_options_screen(false)
+                curr_screen = screens.options_screen
+            end
             s.cursor:update()
         end
     }
@@ -470,18 +474,20 @@ function new_options_screen(is_cust)
     local btn_dist = 30
     local n_btns = 3 -- if cust, else 2?
 
-    local btns = {
-        new_options_btn(btns_start_y, {"BACK TO", "PLAYER COLOUR", "SELECTION"}, "player_cust"),
-        new_options_btn(btns_start_y + btn_dist, {"BACK TO", "START"}, "start")
-    }
+    local btns = {}
     if is_cust then
-        add(btns, new_options_btn(btns_start_y + btn_dist*2, {"CLEAR COLOUR", "SELECTION"}, "clear selection"))
+        add(btns, new_options_btn(btns_start_y, {"BACK TO", "PLAYER COLOUR", "SELECTION"}, "player_cust"))
+        add(btns, new_options_btn(btns_start_y + btn_dist, {"CLEAR COLOUR", "SELECTION"}, "clear selection"))
+        add(btns, new_options_btn(btns_start_y + btn_dist*2, {"BACK TO", "START"}, "start"))
     end
     if not is_cust then 
+        add(btns, new_options_btn(btns_start_y, {"BACK TO", "GAME"}, "game"))
+        add(btns, new_options_btn(btns_start_y + btn_dist, {"BACK TO", "START"}, "start"))
         btns_start_y = 42 
         btn_dist = 35
         n_btns = 2
     end
+
 
     return{
         cursor = new_start_cursor(btns_start_y + 1),
@@ -495,6 +501,9 @@ function new_options_screen(is_cust)
 
                 if action == "player_cust" then
                     curr_screen = screens.player_cust_screen  -- back to same screen
+                end
+                if action == "game" then
+                    curr_screen = screens.game_screen  -- back to same screen
                 end
                 if action == "start" then
                     _init() -- brand new game
