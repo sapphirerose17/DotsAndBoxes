@@ -22,6 +22,7 @@ board = nil
 size = "small" -- starts small default -- large, medium, small
 left_edge = nil
 top_edge = nil
+push_down_board = 2
 
 -- players
 num_players = 2 -- starts 2 default -- 2,3,4
@@ -32,6 +33,22 @@ clouds = {}
 
 -- game loop ------------------------------------------------------------------------------------
 function _init()
+    -- screens
+    screens = nil
+    curr_screen = nil
+
+    -- board
+    board = nil
+    size = "small" -- starts small default -- large, medium, small
+    left_edge = nil
+    top_edge = nil
+
+    -- players
+    num_players = 2 -- starts 2 default -- 2,3,4
+    players = {}
+
+    -- clouds background
+    clouds = {}
     init_clouds_background()
     screens = {
         start_screen = new_start_screen(), 
@@ -367,7 +384,7 @@ function new_game_screen()
             s.lines = get_board_lines(s.vertices, s.cols, s.rows)
 
             left_edge = (scr_w - (s.cols*board.box_w)) /2
-            top_edge = (scr_h - (s.rows*board.box_w)) /2
+            top_edge = (scr_h - (s.rows*board.box_w)) /2 + push_down_board -- the plus 5 is a try, may need to revert
             s.cursor = new_line_cursor(s, s.lines[1])
         end,
         draw = function(s)
@@ -387,10 +404,10 @@ function new_game_screen()
             -- player turn
             --draw_stationery_backround_clouds()
             --sspr(7*8, 0, 32, 24, 36, 2)
-            for i = 0, 4 do
+            for i = 0, 3 do
                 local off = 0
                 if i%2 == 0 then off = 1 end
-                sspr(7*8, 0, 32, 24, 22 + 13*i, 1+off)
+                sspr(7*8, 0, 32, 24, 28 + 13*i, 1+off)
             end
             print_c("player "..curr_p.id.."'s turn!", scr_c, 13, curr_p.col)
             
@@ -402,10 +419,15 @@ function new_game_screen()
                 local p_score_text = "p" .. p.id ..":" .. p.score
                 local p_score_width = (#p_score_text * 4) / 2 -- * 4 just to explicitly signify length of each character
                 local pos = (thing * n) + dist - p_score_width
-                sspr(7*8, 0, 32, 24, pos-8, 107)
+                sspr(4*8, 10*8, 16, 16, pos-5, 107)
+                sspr(4*8, 10*8, 16, 16, pos-5 + 8, 107, false, true)
                 print(p_score_text, pos, 117, p.col)
                 n += 1
             end
+
+            draw_dpad(100, 2)
+            print("oPTIONS", 2, 6, col.drk_prp)
+            print("(z)", 10, 13, col.drk_prp)
 
             s.cursor:draw()
 
@@ -418,10 +440,11 @@ end
 
 
 -- -- menu screens etc -- -- ----------------------------------------------------------------------------------------
-function new_options_btn(y, txt_lines)
+function new_options_btn(y, txt_lines, action)
     return {
         y = y,
         txt = txt_lines,
+        action = action,
         spr_n = 1,
         hlf_btn = 32,
         btn_spr_w = 4,
@@ -441,34 +464,85 @@ function new_options_btn(y, txt_lines)
 end
 
 function new_options_screen(is_cust)
-    --is_cust = false
+    --is_cust = false -- player customisation screen
+
     local btns_start_y = 35
     local btn_dist = 30
+    local n_btns = 3 -- if cust, else 2?
+
+    local btns = {
+        new_options_btn(btns_start_y, {"BACK TO", "PLAYER COLOUR", "SELECTION"}, "player_cust"),
+        new_options_btn(btns_start_y + btn_dist, {"BACK TO", "START"}, "start")
+    }
+    if is_cust then
+        add(btns, new_options_btn(btns_start_y + btn_dist*2, {"CLEAR COLOUR", "SELECTION"}, "clear selection"))
+    end
     if not is_cust then 
         btns_start_y = 42 
         btn_dist = 35
+        n_btns = 2
     end
-    return{
-        btns = {
-            new_options_btn(btns_start_y, {"BACK TO", "PLAYER COLOUR", "SELECTION"}),
-            new_options_btn(btns_start_y + btn_dist, {"BACK TO", "START"})
-        },
-        update = function(s)
 
-        end,
+    return{
+        cursor = new_start_cursor(btns_start_y + 1),
+        btns = btns,
+        num_btns = n_btns,
+        curr_btn_idx = 1,
+        update = function(s)
+            if btnp(❎) then
+                
+                local action = s.btns[s.curr_btn_idx].action
+
+                if action == "player_cust" then
+                    curr_screen = screens.player_cust_screen  -- back to same screen
+                end
+                if action == "start" then
+                    _init() -- brand new game
+                end
+                if action == "clear selection" then
+                    -- curr_screen = new_player_cust_screen() -- resets players
+                    screens.player_cust_screen = new_player_cust_screen()
+                    screens.player_cust_screen:init()           -- rebuilds players + colour options
+                    curr_screen = screens.player_cust_screen
+                end
+            end
+            if btnp(⬆️) then
+                sfx(0)
+                local new_idx = nil
+            
+                new_idx = get_new_wrap_idx(s.curr_btn_idx, s.num_btns, "backwards")
+                s.curr_btn_idx = new_idx
+                
+                local new_y = s.btns[s.curr_btn_idx].y
+                s.cursor:update(new_y)    
+            end
+            if btnp(⬇️) then
+                sfx(0)
+
+                local new_idx = nil
+                
+                new_idx = get_new_wrap_idx(s.curr_btn_idx, s.num_btns, "forwards")
+                s.curr_btn_idx = new_idx
+                
+                local new_y = s.btns[s.curr_btn_idx].y
+                s.cursor:update(new_y)   
+            end
+            s.cursor:update(s.btns[s.curr_btn_idx].y) 
+        end,     
+
         draw = function(s)
             draw_clouds_background()
             draw_stationery_backround_clouds()
             print_c("oPTIONS", scr_c, 20, col.drk_prp)
             draw_dpad(100,2)
 
+            s.cursor:draw()
+
             for b in all(s.btns) do
                 b:draw()
             end
 
-            if is_cust then
-                add(s.btns, new_options_btn(btns_start_y + btn_dist*2, {"CLEAR COLOUR", "SELECTION"}))
-            end
+            
         end
     }
 end
@@ -661,7 +735,7 @@ end
 function new_start_screen()
     return {
         id = "start",
-        cursor = new_start_cursor(),
+        cursor = new_start_cursor(42),
         -- btns = {new_start_btn(40, "board size", {"small", "medium", "large"}), 
         --         new_start_btn(80, "players", {"2", "3", "4"})},
         btns = {new_start_btn(34, "bOARD sIZE", {"small", "medium", "large"}), 
@@ -729,10 +803,10 @@ function new_start_screen()
     }
 end
 
-function new_start_cursor()
+function new_start_cursor(y)
     return {
         x = 0, --scr_c - 50,
-        y = 40 + 2,
+        y = y, --40 + 2,
         w = scr_w,
         h = 28,
         draw = function(s)
@@ -749,22 +823,23 @@ function new_start_cursor()
             sspr(lsx, lsy + u,      w, h,   s.x + loffx,    s.y + loffy + u) -- left middle
             sspr(lsx, lsy + (2*u),  w, h,   s.x + loffx,    s.y + loffy + (2*u) + 5 + 1) -- bottom left corner
 
+            local lenght_mod = 0
             -- middle top
             local mx = 105
             local mty = 0
-            sspr(mx, mty, w + 2, h, s.x + (loffx+2*u),             s.y +loffy)
-            sspr(mx, mty, w + 2, h, s.x + (loffx+2*u) + (u)   + 2, s.y +loffy)
-            sspr(mx, mty, w + 2, h, s.x + (loffx+2*u) + (3*u) + 2, s.y +loffy)
-            sspr(mx, mty, w + 2, h, s.x + (loffx+2*u) + (5*u) + 2, s.y +loffy)
+            sspr(mx, mty, w + lenght_mod, h, s.x + (loffx+2*u),             s.y +loffy)
+            sspr(mx, mty, w + lenght_mod, h, s.x + (loffx+2*u) + (u)   + 2, s.y +loffy)
+            sspr(mx, mty, w + lenght_mod, h, s.x + (loffx+2*u) + (3*u) + 2, s.y +loffy)
+            sspr(mx, mty, w + lenght_mod, h, s.x + (loffx+2*u) + (5*u) + 2, s.y +loffy)
             sspr(mx, mty, w,     h, s.x + (loffx+2*u) + (7*u) + 2, s.y +loffy)
 
             -- -middle bottom
             local mby = 16
             local mboffy = 6
-            sspr(mx, mby, w + 2, h, s.x + (loffx+2*u),               s.y +loffy + (2*u) + mboffy)
-            sspr(mx, mby, w + 2, h, s.x + (loffx+2*u) + (u)   + 2,   s.y +loffy + (2*u) + mboffy)
-            sspr(mx, mby, w + 2, h, s.x + (loffx+2*u) + (3*u) + 2,   s.y +loffy + (2*u) + mboffy)
-            sspr(mx, mby, w + 2, h, s.x + (loffx+2*u) + (5*u) + 2,   s.y +loffy + (2*u) + mboffy)
+            sspr(mx, mby, w + lenght_mod, h, s.x + (loffx+2*u),               s.y +loffy + (2*u) + mboffy)
+            sspr(mx, mby, w + lenght_mod, h, s.x + (loffx+2*u) + (u)   + 2,   s.y +loffy + (2*u) + mboffy)
+            sspr(mx, mby, w + lenght_mod, h, s.x + (loffx+2*u) + (3*u) + 2,   s.y +loffy + (2*u) + mboffy)
+            sspr(mx, mby, w + lenght_mod, h, s.x + (loffx+2*u) + (5*u) + 2,   s.y +loffy + (2*u) + mboffy)
             sspr(mx, mby, w,     h, s.x + (loffx+2*u) + (7*u) + 2,   s.y +loffy + (2*u) + mboffy)
 
             -- right
@@ -843,7 +918,7 @@ function new_board(size)
     local bh = 10
     -- large is default size
     local xf = 14
-    local yf = 24
+    local yf = 24 + push_down_board--+ 5--i think it shlould use top edge?... using plus five... may need to revert
     local wf = 100
     local hf = 80 
 
@@ -1132,8 +1207,17 @@ __gfx__
 00000666666666666666666666600000000000000000000000000000000000000000000000000000000000000000000000066666666677777777776666600000
 00000066666666000006666660000000000000000000000000000000000000000000000000000000000000000000000000000666600666677776666660000000
 00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000066666666666600000000
-00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006666666666000000000
-00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000066666600000000000
+00000000000000000000000000000000000000000777777700000000000000000000000000000000000000000000000000000000000006666666666000000000
+00000000000000000000000000000000000000077777777700000000000000000000000000000000000000000000000000000000000000066666600000000000
+00000000000000000000000000000000000077777777777700000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000777777777777700000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000007777777777777700000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000007777777777777700000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000007777777777777700000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000677777777777700000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000066667777777700000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000006666666666600000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000666666600000000000000000000000000000000000000000000000000000000000000000000000000000000
 __sfx__
 000800001a75021750247502d7002a700277002970000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700
 00080000207501d7501f7002170000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700007000070000700
